@@ -54,11 +54,12 @@ function setupHandlers(app, db, messageChannel) {
     // ... YOU CAN PUT HTTP ROUTES AND OTHER MESSAGE HANDLERS HERE ...
 
     function consumeViewedMessage(msg) { // Handler for coming messages.
-        console.log("Received a 'viewed' message");
 
         const parsedMsg = JSON.parse(msg.content.toString()); // Parse the JSON message.
+        console.log("viewed-" + parsedMsg.videoId); // add for example-5 to print viewed-videoId
         
-        return videosCollection.insertOne({ videoPath: parsedMsg.videoPath }) // Record the "view" in the database.
+        // Store name of viewed video, videoId, and videoPath in the database (example-5)
+        return videosCollection.insertOne({ name: `viewed-${parsedMsg.videoId}`, videoId: parsedMsg.videoId, videoPath: parsedMsg.videoPath }) // Record the "view" in the database.
             .then(() => {
                 console.log("Acknowledging message was handled.");
                 

@@ -8,6 +8,12 @@ if (!process.env.RABBIT) {
 
 const RABBIT = process.env.RABBIT;
 
+// video mapping (example - 5)
+const videos = {
+    1: "./videos/video1.mp4",
+    2: "./videos/video2.mp4"
+};
+
 //
 // Connect to the RabbitMQ server.
 //
@@ -32,12 +38,12 @@ function connectRabbit() {
 //
 // Send the "viewed" to the history microservice.
 //
-function sendViewedMessage(messageChannel, videoPath) {
+function sendViewedMessage(messageChannel, videoId) { // use id as parameter
     console.log(`Publishing message on "viewed" exchange.`);
         
-    const msg = { videoPath: videoPath };
-    const jsonMsg = JSON.stringify(msg);
-    messageChannel.publish("viewed", "", Buffer.from(jsonMsg)); // Publish message to the "viewed" exchange.
+    const msg = { videoId: videoId, videoPath: videos[videoId] }; // add for example-5 to send videoId and videoPath
+    // console.log(msg);
+    messageChannel.publish("viewed", "", Buffer.from(JSON.stringify(msg))); // Publish message to the "viewed" exchange.
 }
 
 //
@@ -46,7 +52,8 @@ function sendViewedMessage(messageChannel, videoPath) {
 function setupHandlers(app, messageChannel) {
     app.get("/video", (req, res) => { // Route for streaming video.
 
-        const videoPath = "./videos/SampleVideo_1280x720_1mb.mp4";
+        const videoId = req.query.id; // get videoId from query parameter
+        const videoPath = videos[videoId]; // get videoPath from videoId
         fs.stat(videoPath, (err, stats) => {
             if (err) {
                 console.error("An error occurred ");
@@ -61,7 +68,7 @@ function setupHandlers(app, messageChannel) {
     
             fs.createReadStream(videoPath).pipe(res);
 
-            sendViewedMessage(messageChannel, videoPath); // Send message to "history" microservice that this video has been "viewed".
+            sendViewedMessage(messageChannel, videoId); // Send message to "history" microservice that this video id has been "viewed".
         });
     });
 }
